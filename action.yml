@@ -1,0 +1,39 @@
+name: "PR Guardian — AI Code Reviewer"
+description: "Autonomous Pull Request reviewer powered by Gemini API with plain-language summaries, risk scoring, and 1-click GitHub suggestions."
+author: "MartoWal"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  gemini_api_key:
+    description: "Google Gemini API key (store in GitHub Secrets as GEMINI_API_KEY)."
+    required: true
+  github_token:
+    description: "GitHub token with pull-requests: write permission."
+    required: false
+    default: ${{ github.token }}
+  model:
+    description: "Gemini model to use for code review."
+    required: false
+    default: "gemini-4-hydrogen"
+  language:
+    description: "Output language for review explanations and summaries (e.g. 'es', 'en')."
+    required: false
+    default: "es"
+  request_changes:
+    description: "If 'true', submits REQUEST_CHANGES when critical/high issues are detected."
+    required: false
+    default: "false"
+  ignore_patterns:
+    description: "Comma-separated extra glob patterns to ignore (e.g. 'docs/*,*.generated.py')."
+    required: false
+    default: ""
+  max_diff_chars:
+    description: "Maximum total diff characters sent to the model."
+    required: false
+    default: "60000"
+
+runs:
+  using: "docker"
+  image: "Dockerfile"

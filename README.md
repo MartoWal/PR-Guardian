@@ -31,6 +31,7 @@ En ese PR de prueba se introdujeron vulnerabilidades y bugs reales (SQL Injectio
 * **🔍 Detección de bugs y seguridad:** Identifica fallas lógicas, vulnerabilidades (SQLi, XSS, secretos expuestos, manejo inseguro de errores), regresiones de rendimiento y falta de tests.
 * **⚡ Sugerencias aplicables en 1 clic:** Genera comentarios inline usando bloques ```` ```suggestion ```` nativos de GitHub.
 * **🛡️ Resistente a errores de API:** Mapea exactamente los números de línea `[L<n>]` válidos del diff y mueve automáticamente cualquier comentario fuera de rango al resumen general (evitando errores `422` de GitHub).
+* **⚙️ Reglas por repositorio (`.pr-guardian.yml`):** Cada equipo puede personalizar el tono (no técnico, mentor, balanceado o senior estricto), áreas prioritarias y reglas propias en lenguaje natural.
 * **🔒 Privacidad por defecto:** Usa `store=False` en Gemini Interactions API y filtra archivos ruidosos (`package-lock.json`, binarios, `dist/`, etc.).
 * **💻 Modo CLI local:** Permite revisar tu `git diff` local antes de subir un commit o abrir un PR.
 
@@ -52,6 +53,9 @@ flowchart LR
 ---
 
 ## 🚀 Cómo usarlo en tu repositorio (2 minutos)
+
+> 🧭 **¿Primera vez o trabajás en un equipo no técnico?**  
+> Seguí nuestra guía ilustrada paso a paso: **[Primeros pasos y Prueba de funcionamiento](docs/PRIMEROS_PASOS.md)** — explica cómo instalarlo desde el navegador, hacer tu primera prueba sin riesgos y resolver problemas comunes.
 
 1. Generá una API Key gratuita en [Google AI Studio](https://aistudio.google.com/apikey).
 2. En tu repositorio de GitHub, andá a **Settings → Secrets and variables → Actions** y creá el secreto `GEMINI_API_KEY`.
@@ -82,6 +86,34 @@ jobs:
 ```
 
 > ¡Listo! A partir del próximo Pull Request, PR Guardian revisará tus cambios automáticamente.
+
+---
+
+## 🎨 Modificalo a tu preferencia (`.pr-guardian.yml`)
+
+Cada equipo puede definir sus propias reglas agregando un archivo `.pr-guardian.yml` en la raíz de su repositorio (**PR Guardian lo detecta automáticamente**, sin configuración extra en el workflow).
+
+Podés copiar la plantilla lista para usar en **[`.pr-guardian.example.yml`](.pr-guardian.example.yml)**:
+
+```yaml
+language: es
+tone: non_technical # non_technical | mentor | balanced | strict_senior
+
+project_context: >
+  API de pagos y gestión de usuarios. Priorizamos seguridad y cero caídas.
+
+focus_areas:
+  - security
+  - bugs
+  - testing
+
+custom_rules:
+  - "Explicá siempre el impacto en el negocio si el error llega a producción."
+  - "Rechazá cualquier API key o contraseña hardcodeada."
+
+ignore_patterns:
+  - "docs/*"
+```
 
 ---
 

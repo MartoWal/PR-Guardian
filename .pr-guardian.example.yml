@@ -1,0 +1,44 @@
+# ==============================================================================
+# 🛡️ PR Guardian — Archivo de Reglas por Repositorio ("Modificalo a tu preferencia")
+# ==============================================================================
+# Cómo usarlo:
+#   1. Copiá este archivo en la raíz de tu repositorio con el nombre:
+#      `.pr-guardian.yml`
+#   2. Modificá las opciones a tu gusto.
+#   3. ¡Listo! PR Guardian lo detecta automáticamente en cada Pull Request.
+# ==============================================================================
+
+# Idioma en el que PR Guardian redacta el resumen y los comentarios ("es", "en", etc.)
+language: es
+
+# Tono y perfil de audiencia (elegí UNA opción):
+#   - non_technical : Lenguaje súper claro sin jerga, explica impacto en negocio/usuarios.
+#   - mentor        : Tono didáctico para equipos junior/mid; explica el "por qué" de cada cambio.
+#   - balanced      : Equilibrio entre resumen claro para todo el equipo y feedback técnico directo.
+#   - strict_senior : Revisión rigurosa de ingeniero principal (seguridad, arquitectura y edge cases).
+tone: non_technical
+
+# Breve contexto del proyecto para que la IA entienda de qué trata tu producto
+project_context: >
+  Aplicación web interna utilizada por el equipo de operaciones y clientes.
+  Priorizamos la seguridad de los datos, la estabilidad en producción y la claridad del código.
+
+# Áreas prioritarias de revisión (podés dejar las que te importen):
+# Opciones válidas: security, bugs, performance, architecture, testing, maintainability
+focus_areas:
+  - security
+  - bugs
+  - testing
+  - performance
+
+# Reglas propias de tu equipo escritas en lenguaje natural (¡agregá las que quieras!)
+custom_rules:
+  - "Explicá siempre en términos simples qué riesgo real tiene cada problema si se sube a producción."
+  - "Rechazá cualquier clave, contraseña o API key escrita directamente en el código."
+  - "Verificá que todas las consultas a bases de datos usen parámetros seguros (sin concatenar strings)."
+  - "Si se agrega lógica nueva de negocio, señalá qué casos borde deberían tener tests."
+
+# Archivos o carpetas adicionales que PR Guardian debe ignorar en este repositorio
+ignore_patterns:
+  - "docs/*"
+  - "*.generated.py"

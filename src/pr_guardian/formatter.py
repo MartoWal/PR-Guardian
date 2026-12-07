@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pr_guardian.models import InlineComment, PRContext, PRReviewResult
+from pr_guardian.rules import RepoRules
 
 REVIEW_MARKER = "<!-- pr-guardian-review -->"
 
@@ -79,6 +80,7 @@ def format_review_summary(
     *,
     fallback_comments: list[InlineComment] | None = None,
     language: str = "es",
+    rules: RepoRules | None = None,
 ) -> str:
     """Format the main Pull Request review summary body in Markdown."""
     is_es = language.lower().startswith("es")
@@ -142,6 +144,16 @@ def format_review_summary(
         lines.append("")
 
     lines.append("---")
+    if rules is not None:
+        source_name = rules.source or ".pr-guardian.yml"
+        focus_str = ", ".join(rules.focus_areas) if rules.focus_areas else "general"
+        lines.append(
+            f"⚙️ *Reglas personalizadas aplicadas desde `{source_name}` "
+            f"(tono: `{rules.tone}`, enfoque: `{focus_str}`, reglas extra: {len(rules.custom_rules)}).*"
+            if is_es
+            else f"⚙️ *Custom rules applied from `{source_name}` "
+            f"(tone: `{rules.tone}`, focus: `{focus_str}`, custom rules: {len(rules.custom_rules)}).*"
+        )
     lines.append(
         "*Generado automáticamente por **PR Guardian** con Gemini API.*"
         if is_es

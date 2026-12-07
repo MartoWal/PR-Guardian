@@ -20,6 +20,7 @@ from pr_guardian.formatter import (
 from pr_guardian.github_client import GitHubClient
 from pr_guardian.models import PRContext
 from pr_guardian.reviewer import GeminiPRReviewer
+from pr_guardian.rules import RepoRules, load_local_rules
 
 
 def _infer_pr_number_from_event() -> int | None:
@@ -74,26 +75,43 @@ def _cmd_review_pr(args: argparse.Namespace) -> int:
         f"[PR Guardian v{__version__}] Fetching PR #{settings.pr_number} from {settings.github_repository}..."
     )
     with GitHubClient(settings.github_token) as gh:
+        workspace_dir = Path(os.getenv("GITHUB_WORKSPACE")) if os.getenv("GITHUB_WORKSPACE") else Path.cwd()
+        rules: RepoRules | None = load_local_rules(workspace_dir, explicit_path=args.rules)
+        if rules is None and not args.rules:
+            rules = gh.get_repo_rules(settings.github_repository)
+
+        effective_ignores = settings.ignore_patterns
+        if rules and rules.ignore_patterns:
+            effective_ignores = tuple(list(effective_ignores) + list(rules.ignore_patterns))
+
         pr_context = gh.get_pr_context(
             settings.github_repository,
             settings.pr_number,
-            ignore_patterns=settings.ignore_patterns,
+            ignore_patterns=effective_ignores,
             max_diff_chars=settings.max_diff_chars,
             max_files=settings.max_files,
         )
+
+        effective_language = rules.language if (rules and rules.language) else settings.language
+        if rules:
+            print(
+                f"[PR Guardian] Loaded custom rules from {rules.source or '.pr-guardian.yml'} "
+                f"(tone={rules.tone}, custom_rules={len(rules.custom_rules)})"
+            )
 
         print(
             f"[PR Guardian] Analyzing {len(pr_context.files)} file(s) with {settings.model}..."
         )
         reviewer = GeminiPRReviewer(settings)
-        review = reviewer.review(pr_context)
+        review = reviewer.review(pr_context, rules=rules)
 
         anchorable, fallback = partition_inline_comments(review, pr_context)
         summary_body = format_review_summary(
             review,
             pr_context,
             fallback_comments=fallback,
-            language=settings.language,
+            language=effective_language,
+            rules=rules,
         )
 
         if args.dry_run:
@@ -154,9 +172,15 @@ def _cmd_review_local(args: argparse.Namespace) -> int:
         print("No local git changes found to review.")
         return 0
 
+    rules = load_local_rules(explicit_path=args.rules)
+    effective_ignores = settings.ignore_patterns
+    if rules and rules.ignore_patterns:
+        effective_ignores = tuple(list(effective_ignores) + list(rules.ignore_patterns))
+    effective_language = rules.language if (rules and rules.language) else settings.language
+
     files, skipped = parse_unified_diff(
         raw_diff,
-        ignore_patterns=settings.ignore_patterns,
+        ignore_patterns=effective_ignores,
         max_diff_chars=settings.max_diff_chars,
         max_files=settings.max_files,
     )
@@ -169,7 +193,7 @@ def _cmd_review_local(args: argparse.Namespace) -> int:
     )
 
     reviewer = GeminiPRReviewer(settings)
-    review = reviewer.review(pr_context)
+    review = reviewer.review(pr_context, rules=rules)
 
     if args.json:
         print(review.model_dump_json(indent=2))
@@ -180,7 +204,8 @@ def _cmd_review_local(args: argparse.Namespace) -> int:
         review,
         pr_context,
         fallback_comments=fallback,
-        language=settings.language,
+        language=effective_language,
+        rules=rules,
     )
     print(summary_body)
     if anchorable:
@@ -211,6 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     pr_parser.add_argument("--model", help="Gemini model name (default: gemini-4-hydrogen).")
     pr_parser.add_argument("--language", help="Output language code, e.g. 'es' or 'en'.")
     pr_parser.add_argument("--max-diff-chars", type=int, help="Max diff characters sent to LLM.")
+    pr_parser.add_argument("--rules", help="Optional path to a custom .pr-guardian.yml rules file.")
     pr_parser.add_argument(
         "--request-changes",
         action="store_true",
@@ -235,6 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     local_parser.add_argument("--model", help="Gemini model name (default: gemini-4-hydrogen).")
     local_parser.add_argument("--language", help="Output language code, e.g. 'es' or 'en'.")
     local_parser.add_argument("--max-diff-chars", type=int, help="Max diff characters sent to LLM.")
+    local_parser.add_argument("--rules", help="Optional path to a custom .pr-guardian.yml rules file.")
     local_parser.add_argument("--json", action="store_true", help="Output raw JSON review result.")
     local_parser.set_defaults(func=_cmd_review_local)
 

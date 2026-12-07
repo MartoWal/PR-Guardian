@@ -6,11 +6,12 @@ from google import genai
 
 from pr_guardian.config import Settings
 from pr_guardian.models import PRContext, PRReviewResult
+from pr_guardian.rules import RepoRules, format_rules_for_prompt
 
 
-def _build_system_instruction(language: str) -> str:
+def _build_system_instruction(language: str, rules: RepoRules | None = None) -> str:
     lang_label = "Spanish (es)" if language.lower().startswith("es") else f"language code '{language}'"
-    return f"""You are PR Guardian, a principal software engineer and security auditor performing an automated Pull Request review.
+    base_instruction = f"""You are PR Guardian, a principal software engineer and security auditor performing an automated Pull Request review.
 
 Your audience includes BOTH senior engineers AND less-technical teammates or AI-assisted developers who need to clearly understand what changed and whether it is safe to merge.
 
@@ -31,6 +32,9 @@ CRITICAL RULES:
    - `comment` if there are suggestions/questions but nothing strictly blocking.
    - `request_changes` if there are high/critical bugs or security issues that must be fixed before merging.
 """
+    if rules is not None:
+        return f"{base_instruction}\n{format_rules_for_prompt(rules)}\n"
+    return base_instruction
 
 
 def build_review_prompt(pr_context: PRContext) -> str:
@@ -78,10 +82,11 @@ class GeminiPRReviewer:
         self.settings = settings
         self.client = client or genai.Client(api_key=settings.gemini_api_key)
 
-    def review(self, pr_context: PRContext) -> PRReviewResult:
+    def review(self, pr_context: PRContext, *, rules: RepoRules | None = None) -> PRReviewResult:
         """Analyze a PRContext and return a validated PRReviewResult."""
+        effective_language = rules.language if (rules and rules.language) else self.settings.language
         if not pr_context.files:
-            is_es = self.settings.language.lower().startswith("es")
+            is_es = effective_language.lower().startswith("es")
             return PRReviewResult(
                 plain_language_summary=(
                     "No se encontraron archivos de código revisables en este cambio (todos fueron omitidos o filtrados)."
@@ -103,7 +108,7 @@ class GeminiPRReviewer:
         prompt = build_review_prompt(pr_context)
         interaction = self.client.interactions.create(
             model=self.settings.model,
-            system_instruction=_build_system_instruction(self.settings.language),
+            system_instruction=_build_system_instruction(effective_language, rules),
             input=prompt,
             response_format={
                 "type": "text",

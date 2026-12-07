@@ -10,6 +10,7 @@ from pr_guardian.config import DEFAULT_IGNORE_PATTERNS, DEFAULT_MAX_DIFF_CHARS, 
 from pr_guardian.diff_parser import build_file_diffs_from_github
 from pr_guardian.formatter import format_inline_comment
 from pr_guardian.models import InlineComment, PRContext
+from pr_guardian.rules import RULES_FILENAMES, RepoRules, parse_rules_yaml
 
 GITHUB_API_BASE = "https://api.github.com"
 
@@ -39,6 +40,21 @@ class GitHubClient:
 
     def __exit__(self, *args: object) -> None:
         self.close()
+
+    def get_repo_rules(self, repository: str, *, ref: str | None = None) -> RepoRules | None:
+        """Auto-detect and fetch `.pr-guardian.yml` from the repository root via GitHub API."""
+        params = {"ref": ref} if ref else None
+        for filename in RULES_FILENAMES:
+            resp = self._client.get(
+                f"/repos/{repository}/contents/{filename}",
+                params=params,
+                headers={"Accept": "application/vnd.github.raw+json"},
+            )
+            if resp.status_code == 404:
+                continue
+            resp.raise_for_status()
+            return parse_rules_yaml(resp.text, source=filename)
+        return None
 
     def get_pr_context(
         self,

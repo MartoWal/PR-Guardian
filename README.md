@@ -1,8 +1,26 @@
 # 🛡️ PR Guardian — Autonomous AI Code Reviewer
 
+[![CI](https://github.com/MartoWal/PR-Guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/MartoWal/PR-Guardian/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![Powered by Gemini](https://img.shields.io/badge/AI-Gemini%20Interactions%20API-4285F4.svg)](https://ai.google.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+
 **PR Guardian** es un agente autónomo de revisión de Pull Requests impulsado por la **Gemini API (Interactions API + Structured Outputs)**. Se integra en cualquier repositorio de GitHub en menos de 2 minutos mediante GitHub Actions y audita cada PR automáticamente sin intervención manual.
 
 Diseñado tanto para **desarrolladores** como para **equipos multidisciplinarios o que programan asistidos por IA**: traduce los cambios técnicos a lenguaje claro, evalúa el riesgo de *merge*, detecta bugs/vulnerabilidades y deja **sugerencias aplicables en 1 clic** directamente en las líneas exactas del código.
+
+---
+
+## 👀 Demo en vivo (sin instalar nada)
+
+¿Querés ver a **PR Guardian** en acción ahora mismo?
+
+👉 **[Ver Pull Request de demostración (#1)](https://github.com/MartoWal/PR-Guardian/pull/1)**
+
+En ese PR de prueba se introdujeron vulnerabilidades y bugs reales (SQL Injection, secreto hardcodeado, hash débil con MD5, división por cero y manejo inseguro de excepciones). Podés ver en vivo cómo PR Guardian genera automáticamente:
+* Un **resumen ejecutivo en lenguaje claro** y **semáforo de riesgo**.
+* **Alertas de seguridad y recomendación de merge**.
+* **Comentarios línea por línea** sobre el código exacto con explicaciones detalladas y sugerencias aplicables en 1 clic.
 
 ---
 

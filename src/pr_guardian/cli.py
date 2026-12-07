@@ -75,14 +75,15 @@ def _cmd_review_pr(args: argparse.Namespace) -> int:
         f"[PR Guardian v{__version__}] Fetching PR #{settings.pr_number} from {settings.github_repository}..."
     )
     with GitHubClient(settings.github_token) as gh:
-        workspace_dir = Path(os.getenv("GITHUB_WORKSPACE")) if os.getenv("GITHUB_WORKSPACE") else Path.cwd()
+        github_workspace = os.getenv("GITHUB_WORKSPACE")
+        workspace_dir = Path(github_workspace) if github_workspace else Path.cwd()
         rules: RepoRules | None = load_local_rules(workspace_dir, explicit_path=args.rules)
         if rules is None and not args.rules:
             rules = gh.get_repo_rules(settings.github_repository)
 
         effective_ignores = settings.ignore_patterns
         if rules and rules.ignore_patterns:
-            effective_ignores = tuple(list(effective_ignores) + list(rules.ignore_patterns))
+            effective_ignores = (*effective_ignores, *rules.ignore_patterns)
 
         pr_context = gh.get_pr_context(
             settings.github_repository,
@@ -175,7 +176,7 @@ def _cmd_review_local(args: argparse.Namespace) -> int:
     rules = load_local_rules(explicit_path=args.rules)
     effective_ignores = settings.ignore_patterns
     if rules and rules.ignore_patterns:
-        effective_ignores = tuple(list(effective_ignores) + list(rules.ignore_patterns))
+        effective_ignores = (*effective_ignores, *rules.ignore_patterns)
     effective_language = rules.language if (rules and rules.language) else settings.language
 
     files, skipped = parse_unified_diff(
